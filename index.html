@@ -1,66 +1,193 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-scene="interactive">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f6f2e9">
-  <meta name="description" content="一间漂浮的海上木屋，一场风雨，一盏留在窗边的灯。观看 96 秒有声短片，或亲手转动实时三维场景。">
-  <title>留一盏灯 · 海上木屋</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17282d">
+  <title>海上木屋</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="watch.css">
+  <link rel="preload" as="script" href="./cottage-a9b5a9b44035.js">
+  <style>:root {
+  color-scheme: dark;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --ink: #f8f3e8;
+  --muted: #c1ccc8;
+  --brass: #edbb79;
+  --line: rgba(236, 229, 205, .23);
+  --dock-bottom: max(15px, calc(env(safe-area-inset-bottom, 0px) + 7px));
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #17282d; color: var(--ink); }
+button, input, summary { font: inherit; }
+button, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; color: inherit; background: transparent; border: 0; padding: 0 12px; min-height: 44px; }
+button:disabled { opacity: .43; cursor: default; }
+button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible { outline: 2px solid var(--brass); outline-offset: -3px; }
+svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#viewer, #status { position: fixed; inset: 0; height: 100%; height: 100dvh; }
+#scene { display: block; width: 100%; height: 100%; touch-action: none; outline: none; cursor: grab; }
+#scene.dragging { cursor: grabbing; }
+.dock-wrap { position: absolute; bottom: var(--dock-bottom); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: grid; justify-items: center; pointer-events: none; }
+.dock, #weatherPanel {
+  background: rgba(24, 39, 40, .92); border: 1px solid var(--line);
+  color: var(--ink); box-shadow: 0 3px 16px rgba(9, 22, 23, .2);
+}
+.dock { pointer-events: auto; display: flex; align-items: center; border-radius: 30px; padding: 2px 5px; }
+.dock button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 24px; }
+#weatherButton { font-size: 14px; font-weight: 550; }
+#weatherButton > svg:first-child { color: var(--brass); }
+#weatherButton .chevron { width: 13px; height: 13px; opacity: .75; }
+#weatherButton[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.icon { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
+.dock button + button { position: relative; }
+.dock button + button::before { content: ""; position: absolute; left: -1px; height: 15px; width: 1px; background: var(--line); }
+#soundPower .sound-on, #soundPower[aria-pressed="true"] .sound-off { display: none; }
+#soundPower[aria-pressed="true"] .sound-on { display: inline; }
+#gestureHint { font-size: 12px; font-weight: 500; margin: 0 0 8px; padding: 3px 9px; border-radius: 12px; color: #fff; background: rgba(18, 34, 38, .67); }
+.touch-hint { display: none; }
+@media (pointer: coarse) { .touch-hint { display: inline; } .mouse-hint { display: none; } }
+#weatherPanel {
+  position: absolute; z-index: 1; bottom: calc(var(--dock-bottom) + 59px); margin: auto;
+  left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  width: auto; max-width: 332px; max-height: calc(100% - var(--dock-bottom) - 72px - env(safe-area-inset-top, 0px));
+  overflow-y: auto; overscroll-behavior: contain; padding: 10px 15px 12px; border-radius: 17px;
+}
+#weatherPanel:not([hidden]) ~ .dock-wrap #gestureHint { visibility: hidden; }
+.panel-heading, .actions, #weatherPanel label { display: flex; justify-content: space-between; align-items: center; }
+.panel-heading h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.panel-heading .icon { margin-right: -9px; display: grid; place-items: center; }
+.choices { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 8px; }
+.choices button { border: 1px solid var(--line); padding: 0 9px; font-size: 13px; border-radius: 10px; }
+.choices button[aria-pressed="true"] { color: #302519; background: var(--brass); border-color: var(--brass); }
+#weatherPanel label { font-size: 13px; padding-top: 6px; }
+output, #loading-value { font-variant-numeric: tabular-nums; }
+output { color: var(--muted); }
+input[type="range"] { appearance: auto; display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--brass); }
+.actions { gap: 4px; }
+.actions button, summary { font-size: 13px; color: var(--muted); }
+.actions button { padding: 0 5px; }
+details { border-top: 1px solid var(--line); }
+summary { line-height: 44px; cursor: pointer; }
+#status { z-index: 2; display: grid; place-items: center; padding: 24px; background: #17282d; }
+.ready #status { pointer-events: none; }
+.load-card { width: min(235px, 100%); }
+h1 { margin: 0 0 24px; font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif; font-size: 30px; font-weight: 500; letter-spacing: .14em; }
+#loading-progress { display: block; width: 100%; height: 4px; border: 0; border-radius: 4px; overflow: hidden; background: #405052; accent-color: var(--brass); appearance: none; }
+#loading-progress::-webkit-progress-bar { background: #405052; }
+#loading-progress::-webkit-progress-value { background: var(--brass); }
+#loading-progress::-moz-progress-bar { background: var(--brass); }
+#loading-progress:indeterminate { background: linear-gradient(90deg, #405052 15%, #bc9e73 48%, #405052 80%) 0 / 220% 100%; animation: receiving 1.5s linear infinite; }
+#loading-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+@keyframes receiving { to { background-position: -180% 0; } }
+@media (prefers-reduced-motion: reduce) { #loading-progress:indeterminate { animation: none; } }
+.load-line { margin-top: 11px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); line-height: 1.65; }
+#retry { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; }
+#fullnote { position: fixed; top: max(15px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 9px 14px; border-radius: 12px; background: #18282b; color: var(--ink); font-size: 13px; width: max-content; max-width: 85%; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .dock-wrap { left: auto; right: max(15px, calc(env(safe-area-inset-right, 0px) + 7px)); justify-items: end; }
+  #weatherPanel { width: 332px; left: auto; right: max(15px, calc(env(safe-area-inset-right, 0px) + 7px)); }
+}
+@media (hover: hover) { button:enabled:hover, summary:hover { background-color: rgba(242, 224, 183, .12); } .choices button[aria-pressed="true"]:hover { background: #f4c992; } }
+</style>
 </head>
 <body>
-  <header class="mast"><div class="mast-inner"><span class="collection">创意Demo</span><span>海上木屋</span></div></header>
-  <main>
-    <header class="heading"><h1>留一盏灯</h1><p>有声短片 <span>·</span> 1 分 36 秒 <span>·</span> 11 镜</p></header>
-    <figure class="screen">
-      <video id="film" controls playsinline webkit-playsinline preload="none" poster="poster.jpg" aria-label="播放《留一盏灯》有声短片">
-        <source src="keep-a-light.mp4" type="video/mp4">
-        <a href="keep-a-light.mp4">打开 MP4</a>
-      </video>
-    </figure>
-    <div class="below-screen"><p>风掀起桌布，浪头拍上木筏。雨停时，窗里的灯还亮着。</p>
-      <div class="actions"><a class="enter" href="scene.html">进入实时 3D <span aria-hidden="true">↗</span></a><a class="save" href="keep-a-light-original.mp4" download="留一盏灯-有声短片.mp4">下载原片 <small>89.7 MB</small></a></div>
+  <main id="viewer" aria-label="海上木屋" aria-busy="true">
+    <canvas id="scene" tabindex="0" aria-label="海上木屋三维场景。单指拖动环绕，双指缩放。键盘方向键转动，加减键缩放，Home 回到正面。"></canvas>
+    <div id="controls" inert hidden>
+      <aside id="weatherPanel" aria-labelledby="weatherTitle" hidden>
+        <div class="panel-heading">
+          <h2 id="weatherTitle">天气与海况</h2>
+          <button id="weatherClose" class="icon" aria-label="关闭天气面板"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="choices" role="group" aria-label="天气">
+          <button data-weather="sunset">平静日落</button><button data-weather="drizzle">小雨</button><button data-weather="fog">大雾</button><button data-weather="thunder">雷雨</button><button data-weather="clearing">雨后初晴</button>
+        </div>
+        <label for="windControl">风速 <output id="windValue" for="windControl"></output></label>
+        <input id="windControl" type="range" min="0" max="24" step="0.1" value="2.4">
+        <label for="waveControl">浪高 <output id="waveValue" for="waveControl"></output></label>
+        <input id="waveControl" type="range" min="0" max="2.4" step="0.01" value="0.19">
+        <div class="actions"><button id="weatherReset">恢复预设风浪</button><button id="motionToggle">暂停动态</button></div>
+        <details><summary>视角</summary>
+          <div class="choices" id="viewbar" role="group" aria-label="模型视角">
+            <button data-view="front" aria-pressed="true">正面</button><button data-view="right">右侧</button><button data-view="back">背面</button><button data-view="left">左侧</button><button data-view="top">俯视</button><button data-view="keel">筏底</button><button data-view="waterline">水线</button>
+          </div>
+          <div class="actions" id="zoombar"><button id="zoomOut" aria-label="拉远">− 拉远</button><button id="zoomIn" aria-label="拉近">＋ 拉近</button><button id="reset">回正</button></div>
+        </details>
+      </aside>
+      <div class="dock-wrap">
+        <p id="gestureHint"><span class="touch-hint">单指环绕 · 双指缩放</span><span class="mouse-hint">拖动环绕 · 滚轮缩放</span></p>
+        <div class="dock" role="group" aria-label="场景操作">
+          <button id="weatherButton" aria-controls="weatherPanel" aria-expanded="false" aria-label="天气与海况">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5h18M5 19h14M7.5 15a4.5 4.5 0 0 1 9 0M12 3v2.3M4.5 7l1.7 1.6M19.5 7l-1.7 1.6"/></svg>
+            <span data-climate-name>平静日落</span>
+            <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>
+          </button>
+          <button id="soundPower" class="icon" aria-pressed="false" aria-label="开启声音" title="开启声音">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9H7l5-4v14l-5-4H3.5Z"/><path class="sound-off" d="m16 9 5 6m0-6-5 6"/><path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/></svg>
+          </button>
+          <button id="fullscreen" class="icon" aria-pressed="false" aria-label="全屏" title="全屏" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
-    <section class="chapters" aria-labelledby="chapters-title"><h2 id="chapters-title">跳到分镜</h2><div class="chapter-grid">
-      <a href="keep-a-light.mp4#t=0" data-start="0"><img src="mirror.jpg" width="320" height="160" alt="日落中木屋的倒影"><span><b>镜海</b><time>00:00</time></span></a>
-      <a href="keep-a-light.mp4#t=24" data-start="24"><img src="sail.jpg" width="320" height="160" loading="lazy" alt="海风吹起旗帆"><span><b>吃风的帆</b><time>00:24</time></span></a>
-      <a href="keep-a-light.mp4#t=42" data-start="42"><img src="mist.jpg" width="320" height="160" loading="lazy" alt="浓雾中的木屋后窗"><span><b>雾中背风面</b><time>00:42</time></span></a>
-      <a href="keep-a-light.mp4#t=58" data-start="58"><img src="storm.jpg" width="320" height="160" loading="lazy" alt="浪头抵达木筏前沿"><span><b>浪头拍筏</b><time>00:58</time></span></a>
-      <a href="keep-a-light.mp4#t=84" data-start="84"><img src="rainbow.jpg" width="320" height="160" loading="lazy" alt="放晴的天空出现彩虹"><span><b>雨后归鸥</b><time>01:24</time></span></a>
-    </div></section>
-    <p id="video-note" role="status" hidden>播放器未能载入。<a href="keep-a-light.mp4">在浏览器中打开 720p 视频</a></p>
   </main>
-  <script>
-    const film = document.getElementById('film');
-    const chapters = [...document.querySelectorAll('[data-start]')];
-    const videoNote = document.getElementById('video-note');
-    let requestedTime = null;
-    film.addEventListener('loadedmetadata', () => {
-      if (requestedTime !== null) film.currentTime = requestedTime;
-      requestedTime = null;
-    });
-    film.addEventListener('error', () => { videoNote.hidden = false; });
-    film.querySelector('source').addEventListener('error', () => { videoNote.hidden = false; });
-    film.addEventListener('playing', () => { videoNote.hidden = true; });
-    for (const link of chapters) {
-      link.addEventListener('click', event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        const time = Number(link.dataset.start);
-        if (film.readyState >= HTMLMediaElement.HAVE_METADATA) film.currentTime = time;
-        else requestedTime = time;
-        film.play().catch(error => { if (error.name === 'NotSupportedError') videoNote.hidden = false; });
-        if (film.getBoundingClientRect().top < 0) film.scrollIntoView({block:'center'});
-      });
+  <section id="status" aria-labelledby="loadingTitle">
+    <div class="load-card">
+      <h1 id="loadingTitle">海上木屋</h1>
+      <progress id="loading-progress" max="100" aria-label="场景加载进度"></progress>
+      <div class="load-line"><span id="loading-stage" role="status">正在载入场景程序</span><span id="loading-value" aria-hidden="true"></span></div>
+      <button id="retry" hidden>重新加载</button>
+      <noscript><style>#loading-progress,.load-line{display:none}</style>请在浏览器中启用 JavaScript 以打开三维场景。</noscript>
+    </div>
+  </section>
+  <script>const cottageLoader = (() => {
+  const viewer = document.getElementById('viewer');
+  const screen = document.getElementById('status');
+  const controls = document.getElementById('controls');
+  const progress = document.getElementById('loading-progress');
+  const percent = document.getElementById('loading-value');
+  const message = document.getElementById('loading-stage');
+  const retry = document.getElementById('retry');
+  retry.addEventListener('click', () => location.reload());
+
+  function report(value, label) {
+    progress.value = value;
+    percent.textContent = value + '%';
+    if (message.textContent !== label) message.textContent = label;
+  }
+
+  return {
+    async stage(value, label) {
+      if (screen.classList.contains('error')) throw Error('图形初始化已中断');
+      report(value, label);
+      // Give the browser a paint before the next batch of synchronous GPU/mesh work.
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    },
+    ready() {
+      report(100, '加载完成');
+      viewer.setAttribute('aria-busy', 'false');
+      controls.hidden = false;
+      controls.inert = false;
+      document.body.classList.add('ready');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!screen.classList.contains('error')) screen.hidden = true;
+      }));
+    },
+    fail(label) {
+      document.body.classList.remove('ready');
+      screen.classList.add('error');
+      screen.hidden = false;
+      progress.hidden = percent.hidden = true;
+      controls.inert = controls.hidden = true;
+      viewer.setAttribute('aria-busy', 'false');
+      message.textContent = label;
+      retry.hidden = false;
     }
-    film.addEventListener('timeupdate', () => {
-      let current = chapters[0];
-      for (const link of chapters) if (Number(link.dataset.start) <= film.currentTime) current = link;
-      for (const link of chapters) {
-        if (link === current) link.setAttribute('aria-current', 'true');
-        else link.removeAttribute('aria-current');
-      }
-    });
-  </script>
-</body></html>
+  };
+})();
+</script>
+  <script defer src="./cottage-a9b5a9b44035.js" onerror="cottageLoader.fail('场景程序未能下载，请检查网络后重试。')"></script>
+</body>
+</html>
